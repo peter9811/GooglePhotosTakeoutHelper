@@ -1,7 +1,7 @@
+import "package:gpth/gpth_cli.dart";
 import 'dart:io';
 
-import 'package:args/args.dart';
-import 'package:console_bars/console_bars.dart';
+import "package:console_bars/console_bars.dart";
 import 'package:gpth/date_extractor.dart';
 import 'package:gpth/extras.dart';
 import 'package:gpth/folder_classify.dart';
@@ -11,7 +11,6 @@ import 'package:gpth/media.dart';
 import 'package:gpth/moving.dart';
 import 'package:gpth/utils.dart';
 import 'package:path/path.dart' as p;
-
 const helpText = """GooglePhotosTakeoutHelper v$version - The Dart successor
 
 gpth is ment to help you with exporting your photos from Google Photos.
@@ -26,95 +25,12 @@ Then, run: gpth --input "folder/with/all/takeouts" --output "your/output/folder"
 const barWidth = 40;
 
 void main(List<String> arguments) async {
-  final parser = ArgParser()
-    ..addFlag('help', abbr: 'h', negatable: false)
-    ..addOption(
-      'fix',
-      help: 'Folder with any photos to fix dates. '
-          'This skips whole "GoogleTakeout" procedure.'
-          'It is here because gpth has some cool heuristics to determine date '
-          'of a photo, and this can be handy in many situations :)',
-    )
-    ..addFlag('interactive',
-        help: 'Use interactive mode. Type this in case auto-detection fails, '
-            'or you *really* want to combine advanced options with prompts')
-    ..addOption('input',
-        abbr: 'i', help: 'Input folder with *all* takeouts *extracted*. ')
-    ..addOption('output',
-        abbr: 'o', help: 'Output folder where all photos will land')
-    ..addOption(
-      'albums',
-      help: 'What to do about albums?',
-      allowed: interactive.albumOptions.keys,
-      allowedHelp: interactive.albumOptions,
-      defaultsTo: 'shortcut',
-    )
-    ..addOption('divide-to-dates',
-        help: 'Divide output to folders by nothing/year/month/day',
-        allowed: ['0', '1', '2', '3'],
-        defaultsTo: '0',)
-    ..addFlag('skip-extras', help: 'Skip extra images (like -edited etc)')
-    ..addFlag(
-      'guess-from-name',
-      help: 'Try to guess file dates from their names',
-      defaultsTo: true,
-    )
-    ..addFlag(
-      'copy',
-      help: "Copy files instead of moving them.\n"
-          "This is usually slower, and uses extra space, "
-          "but doesn't break your input folder",
-    )
-    ..addFlag(
-      'modify-json', 
-      help: 'Delete the "supplemental-metadata" suffix from '
-      '.json files to ensure that script works correctly',
-      defaultsTo: true,
-    )
-    ..addFlag(
-      'transform-pixel-mp', 
-      help: 'Transform Pixel .MP or .MV extensions to ".mp4"'
-    )
-    ..addFlag(
-      'update-creation-time', 
-      help: "Set creation time equal to the last "
-      'modification date at the end of the program.'
-      'Only Windows supported'
-    )
-    ..addOption('limit-filesize',
-        help: 'Enforces a maximum size of $maxFileSizeInMB MB per file to create hash for systems with low RAM.',
-        allowed: ['0', '1', '2'],
-        allowedHelp: {
-          '0': 'No limit',
-          '1': 'Use alternate hashing for files > $maxFileSizeInMB MB. May skip moving nearly identical files',
-          '2': 'Skip hashing for files > $maxFileSizeInMB MB. May produce duplicates in shortcut mode',
-        },
-        defaultsTo: '0',
-    );
-  final args = <String, dynamic>{};
-  try {
-    final res = parser.parse(arguments);
-    for (final key in res.options) {
-      args[key] = res[key];
-    }
-    interactive.indeed =
-        args['interactive'] || (res.arguments.isEmpty && stdin.hasTerminal);
-  } on FormatException catch (e) {
-    // don't print big ass trace
-    error('$e');
-    quit(2);
-  } catch (e) {
-    // any other exceptions (args must not be null)
-    error('$e');
-    quit(100);
-  }
-
+  final args = GpthCli.parseArgs(arguments);
   if (args['help']) {
     print(helpText);
-    print(parser.usage);
+    print(GpthCli.getParser().usage);
     return;
   }
-
   if (interactive.indeed) {
     // greet user
     await interactive.greet();
@@ -396,7 +312,16 @@ void main(List<String> arguments) async {
   for (var i = 0; i < media.length; i++) {
     var q = 0;
     for (final extractor in dateExtractors) {
-      final date = await extractor(media[i].firstFile);
+      final res = await extractor(media[i].firstFile);
+      DateTime? date;
+      if (res is DateTime) {
+        date = res;
+      } else if (res is JsonExtractionResult) {
+        date = res.date;
+        media[i].latitude = res.latitude;
+        media[i].longitude = res.longitude;
+        media[i].altitude = res.altitude;
+      }
       if (date != null) {
         media[i].dateTaken = date;
         media[i].dateTakenAccuracy = q;
@@ -485,6 +410,8 @@ void main(List<String> arguments) async {
   if (countDuplicates > 0) print('Skipped $countDuplicates duplicates');
   if (args['skip-extras']) print('Skipped $countExtras extras');
   final countPoop = media.where((e) => e.dateTaken == null).length;
+  final countGps = media.where((e) => e.latitude != null).length;
+  if (countGps > 0) print('Extracted GPS data for $countGps photos/videos');
   if (countPoop > 0) {
     print("Couldn't find date for $countPoop photos/videos :/");
   }
