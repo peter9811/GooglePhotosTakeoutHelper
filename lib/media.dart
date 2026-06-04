@@ -46,6 +46,15 @@ class Media {
   /// higher the worse
   int? dateTakenAccuracy;
 
+  /// Latitude from JSON
+  double? latitude;
+
+  /// Longitude from JSON
+  double? longitude;
+
+  /// Altitude from JSON
+  double? altitude;
+
   //cache
   Digest? _hash;
 
@@ -95,6 +104,9 @@ class Media {
     this.files, {
     this.dateTaken,
     this.dateTakenAccuracy,
+    this.latitude,
+    this.longitude,
+    this.altitude,
   });
 
   @override
@@ -102,5 +114,7 @@ class Media {
       '$firstFile, '
       'dateTaken: $dateTaken'
       '${files.keys.length > 1 ? ', albums: ${files.keys}' : ''}'
+      '${latitude != null ? ', lat: $latitude' : ''}'
+      '${longitude != null ? ', lng: $longitude' : ''}'
       ')';
 }

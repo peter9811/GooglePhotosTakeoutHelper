@@ -92,45 +92,45 @@ AQACEQMRAD8AIcgXf//Z""";
 
   group('DateTime extractors', () {
     test('json', () async {
-      expect((await jsonExtractor(imgFile1))?.millisecondsSinceEpoch,
+      expect((await jsonExtractor(imgFile1))?.date?.millisecondsSinceEpoch,
           1599078832 * 1000);
-      expect((await jsonExtractor(imgFile2))?.millisecondsSinceEpoch,
+      expect((await jsonExtractor(imgFile2))?.date?.millisecondsSinceEpoch,
           1683078832 * 1000);
-      expect((await jsonExtractor(imgFile3))?.millisecondsSinceEpoch,
+      expect((await jsonExtractor(imgFile3))?.date?.millisecondsSinceEpoch,
           1666942303 * 1000);
       // They *should* fail without tryhard
       // See b38efb5d / #175
       expect(
-        (await jsonExtractor(imgFile4))?.millisecondsSinceEpoch,
+        (await jsonExtractor(imgFile4))?.date?.millisecondsSinceEpoch,
         1683074444 * 1000,
       );
-      expect((await jsonExtractor(imgFile4_1))?.millisecondsSinceEpoch, null);
+      expect((await jsonExtractor(imgFile4_1))?.date?.millisecondsSinceEpoch, null);
       // Should work *with* tryhard
       expect(
-        (await jsonExtractor(imgFile4, tryhard: true))?.millisecondsSinceEpoch,
+        (await jsonExtractor(imgFile4, tryhard: true))?.date?.millisecondsSinceEpoch,
         1683074444 * 1000,
       );
       expect(
         (await jsonExtractor(imgFile4_1, tryhard: true))
-            ?.millisecondsSinceEpoch,
+            ?.date?.millisecondsSinceEpoch,
         1683074444 * 1000,
       );
       expect(
-        (await jsonExtractor(imgFile5, tryhard: false))?.millisecondsSinceEpoch,
+        (await jsonExtractor(imgFile5, tryhard: false))?.date?.millisecondsSinceEpoch,
         1680289442 * 1000,
       );
       expect(
-        (await jsonExtractor(imgFile6, tryhard: false))?.millisecondsSinceEpoch,
+        (await jsonExtractor(imgFile6, tryhard: false))?.date?.millisecondsSinceEpoch,
         1422183600 * 1000,
       );
       expect(
         (await jsonExtractor(imgFile6_1, tryhard: false))
-            ?.millisecondsSinceEpoch,
+            ?.date?.millisecondsSinceEpoch,
         null,
       );
       expect(
         (await jsonExtractor(imgFile6_1, tryhard: true))
-            ?.millisecondsSinceEpoch,
+            ?.date?.millisecondsSinceEpoch,
         1422183600 * 1000,
       );
     });
